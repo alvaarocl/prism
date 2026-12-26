@@ -30,6 +30,11 @@ public struct AgentRequest: Codable, Sendable {
   public var deviceID: String
   public var lighting: Lighting?
   public var polling: Int?
+  public var mac: MacSettings?
+  public init(mac: MacSettings) {
+    self.init(deviceID: "", lighting: nil, polling: nil)
+    self.mac = mac
+  }
   public init(deviceID: String, lighting: Lighting?, polling: Int?) {
     id = UUID()
     self.deviceID = deviceID
@@ -44,6 +49,10 @@ public struct AgentStatus: Codable, Sendable {
   public var error: String?
   public var applied: [String: Lighting]
   public var polling: [String: Int]?
+  public var mac: MacSettings?
+  public var audio: AudioState?
+  /// nil until the agent has looked; false when this Mac has no controllable backlight.
+  public var backlightAvailable: Bool?
   public init(
     pid: Int32, devices: [Peripheral] = [], completedRequest: UUID? = nil, error: String? = nil,
     applied: [String: Lighting] = [:]

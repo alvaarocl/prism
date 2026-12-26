@@ -11,6 +11,7 @@ import ServiceManagement
   var applied: [String: Lighting] = [:]
   var running = false
   var polling: [String: Int] = [:]
+  var status: AgentStatus?
   private var observer: DispatchSourceFileSystemObject?
   private var pending: (UUID, @Sendable (String?) -> Void)?
   private var timeout: Task<Void, Never>?
@@ -41,6 +42,7 @@ import ServiceManagement
       kill(status.pid, 0) == 0
     else { return }
     running = true
+    self.status = status
     applied = status.applied
     polling = status.polling ?? [:]
     changed?(status.devices)
@@ -58,6 +60,11 @@ import ServiceManagement
     _ device: Peripheral, lighting: Lighting?, polling: Int? = nil,
     completion: @escaping @Sendable (String?) -> Void
   ) {
+    send(
+      AgentRequest(deviceID: device.id, lighting: lighting, polling: polling),
+      completion: completion)
+  }
+  func send(_ request: AgentRequest, completion: @escaping @Sendable (String?) -> Void) {
     guard running else {
       completion("El controlador de segundo plano no está activo. Abre los permisos de Prism.")
       return
@@ -67,7 +74,6 @@ import ServiceManagement
       return
     }
     do {
-      let request = AgentRequest(deviceID: device.id, lighting: lighting, polling: polling)
       pending = (request.id, completion)
       try AgentFiles.write(request, to: "request.json")
       timeout = Task { [weak self] in

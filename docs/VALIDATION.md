@@ -82,3 +82,16 @@ execution behaviour was expanded.
 - No saved keyboard preset was present from the older UI. Its former Apply action
   did not automatically persist colour; the old unsaved choice cannot be recovered.
   This version saves every successful Apply.
+
+## Microphone, backlight and reconnection, 2026-12-26
+
+- Eighteen tests pass, including the microphone rule for Bluetooth, USB, closed lid,
+  virtual and standalone inputs.
+- Installed agent, MacBook Pro, macOS 27: after a simulated device change (temporary
+  aggregate device) an input switched elsewhere returned to the Mac microphone within two
+  seconds. A manual change outside that window was kept.
+- Backlight: with automatic adjustment on and a bright room, a 50% request stayed at 0.
+  The agent turned automatic adjustment off again when it was re-enabled, restored the
+  level, saved a changed level and did not save zero.
+- Not yet checked with hardware: real AirPods Max and Razer connections, HyperX
+  unplug/replug retry, sleep/wake and closed lid.

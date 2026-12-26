@@ -27,6 +27,11 @@ Intel has not been validated.
   Writes are read back and checked.
 - Apply saves successful lighting and polling settings automatically. The small
   native agent restores applied keyboard lighting at login, wake and reconnect.
+- Automatic microphone: Bluetooth headsets (AirPods) keep the Mac's microphone, so
+  they stay in high-quality playback; USB headsets use their own. The choice can be
+  changed for each output under **Este Mac → Micrófono**.
+- Built-in keyboard backlight held at a fixed level across wake and keyboard
+  connection changes, with macOS's automatic adjustment turned off.
 - Close the configuration window to release the entire SwiftUI process. PrismAgent
   keeps hardware state without loading AppKit, photos or the macro editor.
 - Unsupported devices are visible as information only, with no configuration
@@ -116,6 +121,10 @@ USB captures containing personal input.
 - `Prism`: the temporary SwiftUI/AppKit configuration interface and agent client.
 - `PrismAgent`: Foundation/IOKit user service, managed by SMAppService. No UI frameworks.
 - `PrismHardware`: HID objects and precomputed keyboard frames on a serial utility queue.
+- `AudioService` / `MicrophonePolicy`: CoreAudio notifications and a pure, tested rule
+  for the default input. No audio stream is opened and no microphone permission is used.
+- `KeyboardBacklight`: private CoreBrightness client loaded at run time, with every
+  selector checked; the feature is hidden if Apple changes it.
 - `AgentMessages`: bounded local JSON requests/status with private directory/file permissions.
   Filesystem notifications replace polling; no TCP server or disk writes per keepalive.
 - `Tests`: golden packet checks, bounds and malformed reads, settings preservation,

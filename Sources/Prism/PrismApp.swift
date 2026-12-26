@@ -46,7 +46,7 @@ import SwiftUI
         CommandGroup(replacing: .appInfo) {
           Button("Acerca de Prism") {
             NSApplication.shared.orderFrontStandardAboutPanel(options: [
-              .applicationName: "Prism", .applicationVersion: "0.1.0 alpha",
+              .applicationName: "Prism", .applicationVersion: "0.2.0 alpha",
               .credits: NSAttributedString(
                 string:
                   "By Álvaro Carpintero\nNative macOS peripheral control.\nGPL-2.0-or-later. Drivers adapted from OpenRGB.\nSee THIRD_PARTY.md in the public repository."

@@ -46,10 +46,10 @@ struct PrismView: View {
       Rectangle().fill(.white.opacity(0.08)).frame(width: 0.5)
       VStack(alignment: .leading, spacing: 0) {
         HStack {
-          Text("Dispositivos").foregroundStyle(.white.opacity(0.38))
+          Text(store.macPage == nil ? "Dispositivos" : "Este Mac").foregroundStyle(.white.opacity(0.38))
           Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
             .foregroundStyle(.white.opacity(0.22))
-          Text(store.current?.name ?? "Prism").foregroundStyle(.white.opacity(0.8))
+          Text(store.macPage?.title ?? store.current?.name ?? "Prism").foregroundStyle(.white.opacity(0.8))
           Spacer()
           Button {
             store.service.refresh()
@@ -59,7 +59,13 @@ struct PrismView: View {
           .buttonStyle(QuietButtonStyle()).help("Actualizar dispositivos")
         }.font(.system(size: 12)).padding(.horizontal, 28).frame(height: 64)
         Rectangle().fill(.white.opacity(0.07)).frame(height: 0.5)
-        if let device = store.current {
+        if let page = store.macPage {
+          ScrollView {
+            MacWorkspace(store: store, page: page).padding(28).frame(maxWidth: 860)
+              .frame(maxWidth: .infinity, alignment: .top)
+          }
+          if store.isError { messageBar }
+        } else if let device = store.current {
           ScrollView {
             VStack(alignment: .leading, spacing: 24) {
               hero(device)
@@ -76,17 +82,7 @@ struct PrismView: View {
             }.padding(28).frame(maxWidth: 860).frame(maxWidth: .infinity, alignment: .top)
           }
           if !store.message.isEmpty && section != .macros {
-            HStack(spacing: 8) {
-              Image(systemName: store.isError ? "exclamationmark.circle.fill" : "checkmark.circle")
-                .foregroundStyle(store.isError ? .orange : .white.opacity(0.55))
-              Text(store.message).font(.caption).textSelection(.enabled)
-              Spacer()
-              Button {
-                store.message = ""
-              } label: {
-                Image(systemName: "xmark")
-              }.buttonStyle(QuietButtonStyle()).help("Cerrar mensaje")
-            }.padding(14).background(.white.opacity(0.025))
+            messageBar
           }
         } else {
           ContentUnavailableView(
@@ -121,6 +117,19 @@ struct PrismView: View {
       }
     }
   }
+  private var messageBar: some View {
+    HStack(spacing: 8) {
+      Image(systemName: store.isError ? "exclamationmark.circle.fill" : "checkmark.circle")
+        .foregroundStyle(store.isError ? .orange : .white.opacity(0.55))
+      Text(store.message).font(.caption).textSelection(.enabled)
+      Spacer()
+      Button {
+        store.message = ""
+      } label: {
+        Image(systemName: "xmark")
+      }.buttonStyle(QuietButtonStyle()).help("Cerrar mensaje")
+    }.padding(14).background(.white.opacity(0.025))
+  }
   private var sidebar: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 9) {
@@ -128,43 +137,20 @@ struct PrismView: View {
           .system(size: 20))
         Text("prism").font(.system(size: 25, weight: .semibold)).tracking(-0.9)
       }.padding(.horizontal, 22).padding(.top, 52).padding(.bottom, 32)
-      Text("DISPOSITIVOS").font(.system(size: 9, weight: .semibold)).tracking(1.7).foregroundStyle(
-        .white.opacity(0.34)
-      ).padding(.horizontal, 22).padding(.bottom, 12)
+      sidebarHeader("DISPOSITIVOS")
       ScrollView {
         VStack(spacing: 5) {
           ForEach(store.devices) { device in
-            Button {
-              store.selected = device.id
-            } label: {
-              HStack(spacing: 11) {
-                Image(systemName: device.symbol).font(.system(size: 17, weight: .light)).frame(
-                  width: 23
-                ).foregroundStyle(.white.opacity(store.selected == device.id ? 0.9 : 0.4))
-                VStack(alignment: .leading, spacing: 4) {
-                  Text(shortName(device)).font(.system(size: 12, weight: .medium))
-                    .multilineTextAlignment(.leading)
-                  Text(device.transport).font(.system(size: 10)).foregroundStyle(
-                    .white.opacity(0.35))
-                }
-                Spacer(minLength: 0)
-              }.padding(.horizontal, 12).padding(.vertical, 12).frame(
-                maxWidth: .infinity, alignment: .leading
-              )
-              .background {
-                if store.selected == device.id {
-                  RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.075))
-                    .overlay(
-                      RoundedRectangle(cornerRadius: 10).strokeBorder(
-                        .white.opacity(0.08), lineWidth: 0.5)
-                    )
-                    .matchedGeometryEffect(id: "device", in: selectionGlow)
-                } else if hoveredDevice == device.id {
-                  RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.035))
-                }
-              }
-              .contentShape(RoundedRectangle(cornerRadius: 10))
-            }.buttonStyle(.plain).onHover { hoveredDevice = $0 ? device.id : nil }
+            sidebarRow(
+              id: device.id, symbol: device.symbol, title: shortName(device),
+              detail: device.transport)
+          }
+        }.padding(.horizontal, 10)
+        sidebarHeader("ESTE MAC").padding(.top, 26)
+        VStack(spacing: 5) {
+          ForEach(MacPage.allCases) { page in
+            sidebarRow(
+              id: page.rawValue, symbol: page.symbol, title: page.title, detail: page.detail)
           }
         }.padding(.horizontal, 10)
       }
@@ -179,6 +165,44 @@ struct PrismView: View {
         }.buttonStyle(QuietButtonStyle()).help("Permisos de Prism")
       }.padding(22)
     }.background(.black.opacity(0.12))
+  }
+  private func sidebarHeader(_ title: String) -> some View {
+    Text(title).font(.system(size: 9, weight: .semibold)).tracking(1.7).foregroundStyle(
+      .white.opacity(0.34)
+    ).padding(.horizontal, 22).padding(.bottom, 12).frame(maxWidth: .infinity, alignment: .leading)
+  }
+  private func sidebarRow(id: String, symbol: String, title: String, detail: String) -> some View {
+    Button {
+      store.selected = id
+    } label: {
+      HStack(spacing: 11) {
+        Image(systemName: symbol).font(.system(size: 17, weight: .light)).frame(
+          width: 23
+        ).foregroundStyle(.white.opacity(store.selected == id ? 0.9 : 0.4))
+        VStack(alignment: .leading, spacing: 4) {
+          Text(title).font(.system(size: 12, weight: .medium))
+            .multilineTextAlignment(.leading)
+          Text(detail).font(.system(size: 10)).foregroundStyle(
+            .white.opacity(0.35))
+        }
+        Spacer(minLength: 0)
+      }.padding(.horizontal, 12).padding(.vertical, 12).frame(
+        maxWidth: .infinity, alignment: .leading
+      )
+      .background {
+        if store.selected == id {
+          RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.075))
+            .overlay(
+              RoundedRectangle(cornerRadius: 10).strokeBorder(
+                .white.opacity(0.08), lineWidth: 0.5)
+            )
+            .matchedGeometryEffect(id: "device", in: selectionGlow)
+        } else if hoveredDevice == id {
+          RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.035))
+        }
+      }
+      .contentShape(RoundedRectangle(cornerRadius: 10))
+    }.buttonStyle(.plain).onHover { hoveredDevice = $0 ? id : nil }
   }
   private var sectionBar: some View {
     HStack(spacing: 4) {

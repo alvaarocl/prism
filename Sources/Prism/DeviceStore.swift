@@ -13,7 +13,12 @@ import SwiftUI
   var message = ""
   var isError = false
   var saved: [String: Lighting] = [:]
+  var mac = MacSettings()
+  var audio: AudioState?
+  var backlightAvailable = false
+  private var macUpdate: Task<Void, Never>?
   let service = AgentClient()
+  var macPage: MacPage? { selected.flatMap(MacPage.init) }
   var current: Peripheral? { devices.first { $0.id == selected } }
   init() {
     if let data = UserDefaults.standard.data(forKey: "lightingPresets"),
@@ -26,8 +31,14 @@ import SwiftUI
         guard let self else { return }
         self.devices = devices
         for (key, value) in self.service.applied { self.saved[key] = value }
-        if !devices.contains(where: { $0.id == self.selected }) {
-          self.selected = devices.first?.id
+        if let status = self.service.status {
+          self.audio = status.audio
+          self.backlightAvailable = status.backlightAvailable ?? false
+          // Do not overwrite a slider the user is still moving.
+          if self.macUpdate == nil, let mac = status.mac { self.mac = mac }
+        }
+        if self.macPage == nil, !devices.contains(where: { $0.id == self.selected }) {
+          self.selected = devices.first?.id ?? MacPage.microphone.rawValue
         }
       }
     }
@@ -38,6 +49,21 @@ import SwiftUI
       }
     }
     service.start()
+  }
+  func updateMac(_ change: (inout MacSettings) -> Void) {
+    change(&mac)
+    macUpdate?.cancel()
+    macUpdate = Task { [weak self] in
+      do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+      guard let self else { return }
+      self.service.send(AgentRequest(mac: self.mac)) { error in
+        Task { @MainActor in
+          self.message = error ?? ""
+          self.isError = error != nil
+        }
+      }
+      self.macUpdate = nil
+    }
   }
   func apply(polling: Int? = nil) {
     guard let device = current, !busy else { return }

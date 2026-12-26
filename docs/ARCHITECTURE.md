@@ -101,3 +101,21 @@ requested steps, not a guarantee the target app will accept every shortcut.
 Macros here are a macOS facility organised alongside device controls. They do not
 write the peripheral's onboard macro memory or bind a physical button. Those need
 a separate validated vendor protocol, and are intentionally absent.
+
+## Mac microphone and backlight
+
+`MicrophonePolicy` maps an audio snapshot (devices, default input/output, lid) to the
+input that should be default, or nil to leave it alone. `AudioService` applies it for
+five seconds after devices, the output, the lid or power change, because macOS changes
+the input on its own in that window. Later manual changes are left alone, except that a
+Bluetooth input is always replaced unless the user chose it for that output. More than
+eight corrections in 20 seconds pause it, to avoid fighting another program.
+An app that explicitly opens a headset microphone cannot be redirected.
+
+`KeyboardBacklight` disables automatic brightness because macOS forces the light to zero
+in a bright room and ignores requested levels. Brightness-key changes become the saved
+level; zero is respected until the next wake or keyboard change but is not saved.
+Turning the option off restores automatic adjustment.
+
+Keyboard restoration retries with increasing delays, since a keyboard's HID interfaces
+appear one at a time after it is plugged in.
